@@ -2,13 +2,14 @@
 
 The Windows host enables Dusk before loading settings. A new profile starts with a 356 px right sidebar, the address field in the sidebar and dark browser controls. Adaptive Dark Mode stays off. Websites keep their own colors and can follow the system setting.
 
-Saved settings win. For an existing profile choose dark appearance, right sidebar and the sidebar address bar. Turn off element outlines and selected tab glow. A custom profile background or theme file takes precedence over the corresponding defaults. To compare against upstream, launch a separate test profile with `ARDIA_DUSK=0`. Changing this flag never resets saved settings.
+Saved settings win. For an existing profile choose dark appearance, right sidebar and the sidebar address bar, and clear the profile's own background so the Dusk backdrop shows. Turn off element outlines and selected tab glow. A custom profile background or theme file takes precedence over the corresponding defaults. To compare against upstream, launch a separate test profile with `ARDIA_DUSK=0`. Changing this flag never resets saved settings.
 
 ## What to carry forward
 
 * Edit colors, type and spacing in [dusk.json](../../crates/ardia-theme/src/dusk.json). The [theme module](../../crates/ardia-theme/src/dusk.rs) holds the backdrop and activation flag. The Windows host registers Inter and selects grayscale text rendering. The font comes from the Latin variable Inter 5.3.2 package from Fontsource, converted from WOFF2 to TrueType. See [the font license](OFL.txt).
 * The header and caption controls share one width calculation. The change applies to the docked right sidebar with its address field visible. Keep upstream window actions, hit testing and full-screen behavior.
 * The sidebar overflow menu uses Ardia's tab search and a single panel for history. Other menus use the upstream placement rules.
+* The sidebar address field rests on the `urlPill` role and bookmarks with a star. The divider under the pinned apps is solid, pinned favicons draw at 20 px, and dark favicons that would get a contrast plate draw as white marks in the pinned grid and tab rows.
 
 ## Update the fork
 

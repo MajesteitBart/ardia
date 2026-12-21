@@ -5,6 +5,8 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub const SIDEBAR_WIDTH: f32 = 356.0;
 
+pub const PINNED_ICON: f32 = 20.0;
+
 pub fn activate() {
     ACTIVE.store(true, Ordering::Relaxed);
 }

@@ -6,7 +6,7 @@
   "metrics": {
     "rowHeight": 39,
     "rowGap": 2,
-    "pinnedHeight": 37,
+    "pinnedHeight": 40,
     "radius": { "row": 9, "pinned": 9, "toolbar": 9, "panel": 13 }
   },
   "dark": {

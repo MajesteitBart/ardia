@@ -509,10 +509,12 @@ pub fn page_action(c: &Chrome, tab: &Tab) -> PageAction {
     };
     match settings.address_bar_action {
         AddressBarAction::Bookmark if settings.show_bookmarks => {
-            let (glyph, title) = if crate::bookmarks_bar::tab_is_bookmarked(c.state, tab) {
-                (Icon::BookmarkFill, "Edit Bookmark")
-            } else {
-                (Icon::Bookmark, "Bookmark This Page")
+            let bookmarked = crate::bookmarks_bar::tab_is_bookmarked(c.state, tab);
+            let (glyph, title) = match (bookmarked, ardia_theme::dusk::enabled()) {
+                (true, true) => (Icon::StarFill, "Edit Bookmark"),
+                (true, false) => (Icon::BookmarkFill, "Edit Bookmark"),
+                (false, true) => (Icon::Star, "Bookmark This Page"),
+                (false, false) => (Icon::Bookmark, "Bookmark This Page"),
             };
             action(
                 "url-bookmark",
