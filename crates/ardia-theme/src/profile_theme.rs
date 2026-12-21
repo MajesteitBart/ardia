@@ -1329,6 +1329,8 @@ impl Theme {
     ) -> Self {
         if incognito {
             Theme::incognito()
+        } else if crate::dusk::enabled() && app_dark && theme.is_none() {
+            crate::dusk::sidebar(color)
         } else {
             Theme::for_profile(color, theme, app_dark, source, adapt_text_to_color)
         }

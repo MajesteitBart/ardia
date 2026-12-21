@@ -661,6 +661,32 @@ mod tests {
     }
 
     #[test]
+    fn dusk_defaults_leave_web_content_and_saved_preferences_alone() {
+        ardia_theme::dusk::with_enabled(|| {
+            let state = state();
+            let settings = &state.settings;
+            assert!(state.app_dark(false));
+            assert!(!settings.adaptive_dark_mode);
+            assert_eq!(
+                settings.sidebar_side,
+                ardia_state::model::SidebarSide::Right
+            );
+            assert_eq!(
+                settings.address_bar,
+                ardia_state::settings::AddressBar::Sidebar
+            );
+            assert_eq!(settings.sidebar_width, 356.0);
+            assert!(!settings.element_outlines);
+            let saved = Settings::from_value(Some(&serde_json::json!({
+                "sidebarSide": "left", "appearance": "light", "sidebarWidth": 222
+            })));
+            assert_eq!(saved.sidebar_side, ardia_state::model::SidebarSide::Left);
+            assert_eq!(saved.appearance, Appearance::Light);
+            assert_eq!(saved.sidebar_width, 222.0);
+        });
+    }
+
+    #[test]
     fn the_default_theme_keeps_the_old_type_scale_and_fonts() {
         use crate::primitives::tokens::{line_height, type_size};
         assert_eq!(

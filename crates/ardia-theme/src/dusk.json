@@ -1,0 +1,42 @@
+{
+  "type": {
+    "family": "Inter",
+    "sizes": { "body": 14, "small": 13 }
+  },
+  "metrics": {
+    "rowHeight": 39,
+    "rowGap": 2,
+    "pinnedHeight": 37,
+    "radius": { "row": 9, "pinned": 9, "toolbar": 9, "panel": 13 }
+  },
+  "dark": {
+    "grain": 0,
+    "textPrimary": "#f4f4f6",
+    "textTab": "#dedee6",
+    "textSecondary": "#b8b8c2",
+    "textTertiary": "#a3a3b0",
+    "icon": "#d5d5dc",
+    "divider": "#ffffff16",
+    "toolbarHover": "#ffffff0f",
+    "toolbarPressed": "#ffffff18",
+    "urlPill": "#ffffff0d",
+    "tabHover": "#ffffff0f",
+    "tabSelected": "#ffffff18",
+    "tabSelectedText": "#fafafd",
+    "tabSelectedShadow": "#00000000",
+    "tabSelectedBorder": ["#00000000", "#00000000"],
+    "pinnedResting": "#00000000",
+    "pinnedRestingStroke": "#00000000",
+    "pinnedSelectedFill": "#ffffff18",
+    "panel": "#1b1b1f",
+    "popoverFill": "#202024",
+    "popoverTint": "#202024",
+    "popoverBorder": "#ffffff18",
+    "rowHover": "#ffffff10",
+    "rowSelected": "#ffffff18",
+    "commandBarSelected": "#ffffff18",
+    "commandBarHover": "#ffffff10",
+    "ntpBarSolid": "#1b1b1f",
+    "destructive": "#ff9794"
+  }
+}

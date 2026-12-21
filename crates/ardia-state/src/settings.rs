@@ -335,7 +335,18 @@ macro_rules! settings {
 
         impl Default for Settings {
             fn default() -> Self {
-                Settings { $($field: $default,)+ extra: Fields::new() }
+                let mut settings = Settings { $($field: $default,)+ extra: Fields::new() };
+                if ardia_theme::dusk::enabled() {
+                    settings.sidebar_side = SidebarSide::Right;
+                    settings.address_bar = AddressBar::Sidebar;
+                    settings.address_bar_action = AddressBarAction::Bookmark;
+                    settings.address_bar_buttons = AddressBarButtons::Always;
+                    settings.sidebar_width = f64::from(ardia_theme::dusk::SIDEBAR_WIDTH);
+                    settings.appearance = Appearance::Dark;
+                    settings.element_outlines = false;
+                    settings.selected_tab_glow = SelectedTabGlowSetting::Off;
+                }
+                settings
             }
         }
 
