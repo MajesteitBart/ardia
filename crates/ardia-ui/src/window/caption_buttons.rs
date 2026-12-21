@@ -605,24 +605,6 @@ pub fn corner_caption_ink(
     }
 }
 
-pub fn caption_button(
-    control: Control,
-    center: [f32; 2],
-    p: &Palette,
-    close_with: CloseWith,
-) -> AnyElement {
-    if control.is_light() {
-        return traffic_light(control, center, p.dark, close_with);
-    }
-    inked_caption_button(
-        control,
-        center,
-        CaptionInk::of_palette(p),
-        caption_metrics_of(platform()),
-        close_with,
-    )
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LightArt {
     pub top: Rgba,
@@ -1243,6 +1225,8 @@ fn menu_element(
     let drawn: std::rc::Rc<Cell<Option<gpui::Bounds<gpui::Pixels>>>> = std::rc::Rc::default();
     let measured = std::rc::Rc::clone(&drawn);
     placed_sized(Control::Menu.selector(), center, look.size, look.height)
+        .w(px(look.size))
+        .h(px(look.height))
         .id(id)
         .child(
             gpui::canvas(
@@ -1322,35 +1306,32 @@ pub fn window_controls_at(
     cx: &mut App,
 ) -> Vec<AnyElement> {
     let placed = placement(platform, Spot::of(c.layout), maximized, frame);
-    let row_end = row_end_controls(c, first, placed.row_end, origin, window, cx);
-    draw_controls(c, first, placed.spot, frame, origin, window, cx)
-        .into_iter()
-        .chain(row_end)
-        .collect()
-}
-
-fn row_end_controls(
-    c: &Chrome,
-    first_light: [f32; 2],
-    shown: Vec<Control>,
-    origin: [f32; 2],
-    window: &mut Window,
-    cx: &mut App,
-) -> Vec<AnyElement> {
-    let m = caption_metrics_of(platform());
-    let first = row_end_first(first_light, c.layout.sidebar_width, shown.len());
-    shown
-        .into_iter()
-        .enumerate()
-        .map(|(index, control)| {
-            let center = [first[0] + index as f32 * m.pitch, first[1]];
-            if control == Control::Menu {
-                menu_control(c, m, center, origin, window, cx)
-            } else {
-                caption_button(control, center, c.p, closes_the_browser_window(c))
-            }
-        })
-        .collect()
+    let mut buttons = draw_controls(
+        c,
+        first,
+        placed.spot,
+        spot_metrics(frame),
+        origin,
+        window,
+        cx,
+    );
+    if !placed.row_end.is_empty() {
+        let start = row_end_first(first, c.layout.sidebar_width, placed.row_end.len());
+        let metrics = Metrics {
+            lead: 0.0,
+            ..caption_metrics_of(platform)
+        };
+        buttons.extend(draw_controls(
+            c,
+            start,
+            placed.row_end,
+            metrics,
+            origin,
+            window,
+            cx,
+        ));
+    }
+    buttons
 }
 
 pub fn strip_peek_controls(
@@ -1398,7 +1379,7 @@ pub fn strip_peek_window_controls(
             frame,
             crate::window::caption_fit::corner_holds_captions(c, platform),
         ),
-        frame,
+        spot_metrics(frame),
         origin,
         window,
         cx,
@@ -1418,21 +1399,34 @@ fn draw_controls(
     c: &Chrome,
     first: [f32; 2],
     shown: Vec<Control>,
-    frame: WindowFrame,
+    metrics: Metrics,
     origin: [f32; 2],
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<AnyElement> {
+    let dusk = crate::sidebar::header::dusk_row(c).map(|(_, m)| m);
+    let m = dusk.unwrap_or_else(|| caption_metrics_of(platform()));
+    let pitch = dusk.unwrap_or(metrics).pitch;
+    let ink = CaptionInk::of_palette(c.p);
+    let start = if dusk.is_some() {
+        [
+            c.layout.width - origin[0] - (shown.len() as f32 - 0.5) * m.pitch,
+            m.height / 2.0 - origin[1],
+        ]
+    } else {
+        [first[0] - metrics.lead, first[1]]
+    };
     shown
         .into_iter()
         .enumerate()
         .map(|(index, control)| {
-            let center = control_center(first, index, frame);
+            let center = [start[0] + index as f32 * pitch, start[1]];
             if control == Control::Menu {
-                let m = caption_metrics_of(platform());
                 menu_control(c, m, center, origin, window, cx)
+            } else if control.is_light() {
+                traffic_light(control, center, c.p.dark, closes_the_browser_window(c))
             } else {
-                caption_button(control, center, c.p, closes_the_browser_window(c))
+                inked_caption_button(control, center, ink, m, closes_the_browser_window(c))
             }
         })
         .collect()

@@ -19,7 +19,7 @@ use crate::msg::{MenuTarget, Msg};
 use crate::primitives::a11y::Accessible;
 use crate::primitives::controls::{IconButton, tooltip};
 use crate::primitives::icons::{Icon, icon};
-use crate::window::caption_buttons::strip_slot_empty;
+use crate::window::caption_buttons::{MOST_CONTROLS, Metrics, strip_slot_empty};
 use crate::window::chrome::Chrome;
 use crate::window::page_overlays::HistoryDirection;
 
@@ -158,6 +158,9 @@ fn caption_row(c: &Chrome) -> f32 {
 }
 
 fn arc_row_y(c: &Chrome) -> f32 {
+    if dusk_row(c).is_some() {
+        return sidebar::HEADER / 2.0;
+    }
     lights::ARC_CENTER[1] + caption_row(c)
 }
 
@@ -205,7 +208,42 @@ fn menu_in_caption_row(c: &Chrome) -> bool {
     caption_row(c) > 0.0
 }
 
+pub(crate) fn dusk_row(c: &Chrome) -> Option<(f32, Metrics)> {
+    let layout = c.layout;
+    if !ardia_theme::dusk::enabled()
+        || crate::window::caption_buttons::platform() != Platform::Windows
+        || !layout.trailing
+        || !layout.sidebar_field
+        || layout.sidebar_width < ardia_theme::layout::SIDEBAR_MIN_WIDTH
+        || layout.window_frame.full_screen
+        || layout.controls.is_none()
+        || layout.peek.is_some()
+    {
+        return None;
+    }
+    let width = layout.sidebar_width;
+    let edges = FULL_SCREEN_TOGGLE_X + TOOLS_EDGE + TOOLS_BUTTON / 2.0;
+    let nav = (width / 2.0)
+        .clamp(edges + TOOLS_BUTTON, edges + 3.0 * TOOLS_PITCH)
+        .min(width - 24.0 * MOST_CONTROLS as f32 + TOOLS_EDGE);
+    let button = ((width - nav) / MOST_CONTROLS as f32)
+        .floor()
+        .clamp(24.0, sidebar::HEADER);
+    let metrics = Metrics {
+        button,
+        height: sidebar::HEADER,
+        pitch: button,
+        lead: 0.0,
+        glyph: TOOLS_GLYPH,
+        radius: 0.0,
+    };
+    Some((nav, metrics))
+}
+
 fn nav_width(c: &Chrome) -> f32 {
+    if let Some((nav, _)) = dusk_row(c) {
+        return nav;
+    }
     let menu_in_nav = header_menu(c) && !menu_in_caption_row(c);
     c.layout.sidebar_width - if menu_in_nav { TOOLS_PITCH } else { 0.0 }
 }
@@ -669,17 +707,24 @@ fn nav_buttons_fitting_from(width: f32, left_bound: f32) -> (Vec<HeaderButton>, 
 fn arc_nav_layout(c: &Chrome, show_incognito: bool) -> ArcNav {
     let width = nav_width(c);
     let toggle = shows_arc_toggle(c);
-    let clear = arc_lights_hidden(c);
+    let dusk = dusk_row(c).is_some();
+    let clear = dusk || arc_lights_hidden(c);
     let native = !clear && crate::window::caption_buttons::platform() == Platform::Mac;
-    let at = toggle_x(clear);
+    let at = if dusk {
+        FULL_SCREEN_TOGGLE_X.min(nav_last_center(width) - TOOLS_BUTTON)
+    } else {
+        toggle_x(clear)
+    };
     let indicator_left = arc_incognito_left(toggle, at, native);
     let (buttons, step, plate) = if show_incognito {
         nav_buttons_fitting_from(width, indicator_left + INDICATOR_ICON_WIDTH + 6.0)
-    } else if native {
+    } else if native || dusk {
         let left = if toggle {
             at + TOOLS_PLATE / 2.0 + TOOLS_TOGGLE_GAP
-        } else {
+        } else if native {
             mac_lights_end()
+        } else {
+            TOOLS_EDGE
         };
         nav_buttons_fitting_from(width, left)
     } else {

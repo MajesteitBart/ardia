@@ -29,10 +29,12 @@ pub fn button(
         .glyph(glyph)
         .tooltip("Menu", p)
         .on_click(move |event, window, cx| {
-            let at = match event {
-                gpui::ClickEvent::Keyboard(_) => keyboard_anchor(),
-                _ => event.position(),
-            };
+            let at =
+                if ardia_theme::dusk::enabled() || matches!(event, gpui::ClickEvent::Keyboard(_)) {
+                    keyboard_anchor()
+                } else {
+                    event.position()
+                };
             emit.send(Msg::Menu(Some((MenuTarget::App, at))), window, cx)
         })
 }
