@@ -835,7 +835,7 @@ pub fn header(c: &Chrome) -> AnyElement {
                 - nav.plate / 2.0
                 - 6.0
         } else {
-            nav_width(c) - HEADER_RIGHT
+            nav.indicator_end
         };
         let room = (right_bound - left).max(0.0);
         return base

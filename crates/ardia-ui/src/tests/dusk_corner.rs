@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use ardia_state::settings::SettingsPatch;
 use ardia_state::shortcuts::Platform;
+use ardia_state::windows::WindowKind;
 use gpui::{Bounds, Pixels, TestAppContext, VisualTestContext, px};
 
 use super::support::{Browser, DrawnPlatform, apply_settings_and_redraw, bounds};
@@ -114,6 +115,71 @@ fn dusk_keeps_the_window_buttons_in_the_top_right_corner_of_every_layout(cx: &mu
                 }
             }
         }
+    });
+}
+
+const INCOGNITO_CUES: [&str; 6] = [
+    "profile-indicator",
+    "profile-indicator-icon",
+    "arc-address-incognito",
+    "url-incognito",
+    "auto-hide-incognito",
+    "arc-hidden-incognito",
+];
+
+#[gpui::test]
+fn dusk_shows_one_incognito_cue_clear_of_every_button_at_every_width(cx: &mut TestAppContext) {
+    ardia_theme::dusk::with_enabled(|| {
+        let _windows = DrawnPlatform::on(cx, Platform::Windows);
+        let browser = Browser::open_kind(cx, WindowKind::Incognito, |_| {});
+        browser.new_tab(cx, "https://one.example/");
+        let mut wrong = Vec::new();
+        for hidden in [None, Some("addressField")] {
+            let hide: Vec<&str> = hidden.into_iter().collect();
+            let _look = super::theme_layout::wear(serde_json::json!({"layout": {"hide": hide}}));
+            for (tabs, side, address) in LAYOUTS {
+                for width in [160, 165, 170, 175, 190, 240, 356] {
+                    for minimal in [false, true] {
+                        let case = format!(
+                            "{tabs} tabs, {side}, address in {address}, {width} px, minimal {minimal}, theme hides {hide:?}"
+                        );
+                        apply_settings_and_redraw(
+                            &browser,
+                            cx,
+                            SettingsPatch::new()
+                                .set("tabLayout", tabs)
+                                .set("sidebarSide", side)
+                                .set("addressBar", address)
+                                .set("sidebarWidth", width)
+                                .set("minimalismMode", minimal),
+                        );
+                        let cues: Vec<_> = INCOGNITO_CUES
+                            .iter()
+                            .filter_map(|cue| Some((*cue, browser.bounds(cx, cue)?)))
+                            .collect();
+                        let [(cue, drawn)] = cues[..] else {
+                            wrong.push(format!("{case}: cues {cues:?}"));
+                            continue;
+                        };
+                        for control in ROW.into_iter().chain([
+                            "arc-sidebar-toggle",
+                            "arc-back",
+                            "arc-forward",
+                            "arc-reload",
+                        ]) {
+                            if let Some(button) = browser.bounds(cx, control)
+                                && overlaps(drawn, button)
+                            {
+                                wrong.push(format!(
+                                    "{case}: {cue} {drawn:?} covers {control} {button:?}"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     });
 }
 
