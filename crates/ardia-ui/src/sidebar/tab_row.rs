@@ -465,8 +465,13 @@ fn icon_face(
         .when(marks.icon_dimmed(), |this| {
             this.opacity(marks.icon_opacity(&lift))
         })
-        .children(row_look::favicon_chip(&lift, size))
-        .child(render_favicon(favicon, size, c.p))
+        .children(row_look::lifted_favicon(
+            &lift,
+            favicon,
+            size,
+            tab.custom_icon.is_some(),
+            c.p,
+        ))
         .children(row_look::engine_mark(c, tab, size));
     let resettable =
         !matches!(&tab.pin, Some(pin) if pin.is_tile()) && hover_card::away_from_pin(tab);
@@ -1737,8 +1742,13 @@ fn split_pane(
                     .when(marks.icon_dimmed(), |this| {
                         this.opacity(marks.icon_opacity(&lift))
                     })
-                    .children(row_look::favicon_chip(&lift, icon_size))
-                    .child(render_favicon(&favicon, icon_size, c.p)),
+                    .children(row_look::lifted_favicon(
+                        &lift,
+                        &favicon,
+                        icon_size,
+                        tab.custom_icon.is_some(),
+                        c.p,
+                    )),
             )
         })
         .when(leads.speaker, |this| {

@@ -276,6 +276,31 @@ pub fn favicon_chip(lift: &FaviconLift, side: f32) -> Option<AnyElement> {
     )
 }
 
+pub fn dusk_white_glyph(lift: &FaviconLift, favicon: &Favicon, side: f32) -> Option<AnyElement> {
+    lift.chip
+        .filter(|chip| ardia_theme::dusk::enabled() && chip.r > 0.5)
+        .and_then(|_| crate::primitives::favicon::white_glyph(favicon, side))
+}
+
+pub fn lifted_favicon(
+    lift: &FaviconLift,
+    favicon: &Favicon,
+    side: f32,
+    custom_icon: bool,
+    p: &crate::look::Palette,
+) -> Vec<AnyElement> {
+    let white = (!custom_icon)
+        .then(|| dusk_white_glyph(lift, favicon, side))
+        .flatten();
+    match white {
+        Some(white) => vec![white],
+        None => favicon_chip(lift, side)
+            .into_iter()
+            .chain([crate::primitives::favicon::render_favicon(favicon, side, p)])
+            .collect(),
+    }
+}
+
 pub fn closed_top_app(state: &BrowserState, tab: &Tab) -> bool {
     !state.settings.closed_top_app_tiles
         && tab.pin.as_ref().is_some_and(|pin| pin.is_tile())

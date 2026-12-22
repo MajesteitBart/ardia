@@ -1789,7 +1789,11 @@ impl Render for ImportWindowView {
             .place_lights(traffic_light_origin(lights::SETTINGS_CENTER), window);
         self.backdrop.apply(window, motion_clock::now());
         let p = self.look.p;
-        let canvas = window_fill(self.look.dark);
+        let canvas = if ardia_theme::dusk::enabled() {
+            p.canvas()
+        } else {
+            window_fill(self.look.dark)
+        };
         let done = self
             .progress
             .clone()

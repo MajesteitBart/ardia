@@ -420,15 +420,20 @@ fn address_field(c: &Chrome) -> AnyElement {
                         crate::primitives::glass_states::GlassBacking::Native,
                     ))
             } else {
+                let (rest, hover) = if ardia_theme::dusk::enabled() {
+                    let lifted = gpui::Hsla {
+                        a: (p.url_pill.a * 1.45).min(1.),
+                        ..p.url_pill
+                    };
+                    (p.url_pill, lifted)
+                } else {
+                    (p.pinned_resting, p.tab_hover)
+                };
                 crate::primitives::controls::TabControl::hover_wash(
-                    this.bg(if field_hovered {
-                        p.tab_hover
-                    } else {
-                        p.pinned_resting
-                    })
-                    .border(px(FIELD_BORDER))
-                    .border_color(p.pinned_resting_stroke),
-                    p.tab_hover,
+                    this.bg(if field_hovered { hover } else { rest })
+                        .border(px(FIELD_BORDER))
+                        .border_color(p.pinned_resting_stroke),
+                    hover,
                 )
             }
         })
@@ -2143,7 +2148,7 @@ pub fn floating_sidebar(
     painted_backdrop: Option<crate::window::backdrop_fallback::PanelFallback>,
 ) -> AnyElement {
     drag::note_sidebar(c.window.id.as_str(), Some((rect.x, rect.w)));
-    let radius = c.layout.sidebar_peek_radius();
+    let radius = c.layout.frame.radius;
     let emit = c.emit.clone();
     let fades = !c.layout.sidebar_shows_address();
     let shown = c.layout.peek_shown();

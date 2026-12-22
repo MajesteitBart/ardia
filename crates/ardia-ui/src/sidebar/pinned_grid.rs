@@ -468,6 +468,14 @@ pub(crate) struct TileGlyph<'a> {
     pub tab: Option<TabId>,
 }
 
+pub(crate) fn tile_icon_side(look: &Look) -> f32 {
+    look.icon_points(if ardia_theme::dusk::enabled() {
+        ardia_theme::dusk::PINNED_ICON
+    } else {
+        16.
+    })
+}
+
 pub(crate) fn tile_glyph(
     look: &Look,
     width: f32,
@@ -483,12 +491,17 @@ pub(crate) fn tile_glyph(
         white.text_secondary = hsla(SPECULAR);
         return crate::primitives::favicon::letter_tile(*letter, 16., &white);
     }
-    let side = look.icon_points(16.);
+    let side = tile_icon_side(look);
     let tab = glyph.tab;
+    let lift = row_look::favicon_lift(look, glyph.favicon);
     let white = white_selection
         .filter(|_| !glyph.custom_icon)
-        .and_then(|_| crate::primitives::favicon::white_glyph(glyph.favicon, side));
-    let lift = row_look::favicon_lift(look, glyph.favicon);
+        .and_then(|_| crate::primitives::favicon::white_glyph(glyph.favicon, side))
+        .or_else(|| {
+            (!glyph.custom_icon)
+                .then(|| row_look::dusk_white_glyph(&lift, glyph.favicon, side))
+                .flatten()
+        });
     let chip = white
         .is_none()
         .then(|| row_look::favicon_chip(&lift, side))
@@ -702,7 +715,7 @@ fn tile(
             tab.page.is_asleep(),
         )
     } else {
-        let side = c.look.icon_points(16.);
+        let side = tile_icon_side(c.look);
         let glyph = |white: bool, primary: bool| {
             tile_glyph(
                 c.look,
@@ -920,7 +933,7 @@ fn tile(
         .child(crate::media::tab_badges::with_capture_frame(
             c,
             tab,
-            c.look.icon_points(16.),
+            tile_icon_side(c.look),
             div()
                 .relative()
                 .child(glyph)
@@ -1515,6 +1528,16 @@ mod tests {
             0,
         );
         crate::look::Look::new(&state, "missing", appearance).p
+    }
+
+    #[test]
+    fn dusk_draws_pinned_favicons_at_the_design_size() {
+        let state = ardia_state::BrowserState::default();
+        let look = crate::look::Look::new(&state, "missing", gpui::WindowAppearance::Dark);
+        assert_eq!(tile_icon_side(&look), 16.);
+        ardia_theme::dusk::with_enabled(|| {
+            assert_eq!(tile_icon_side(&look), ardia_theme::dusk::PINNED_ICON);
+        });
     }
 
     #[test]

@@ -328,12 +328,12 @@ pub fn calendar_preview(
                     .line_height(px(crate::primitives::tokens::line_height::body()))
                     .text_color(p.text_secondary)
                     .child(if view.requesting {
-                        div().text_color(p.accent).child("Connecting…").into_any_element()
+                        div().text_color(p.link_ink(p.accent)).child("Connecting…").into_any_element()
                     } else {
                         crate::primitives::controls::inline_action(
                             "calendar-connect",
                             "Connect your calendar",
-                            p.accent,
+                            p.link_ink(p.accent),
                             emit.click(Msg::Calendar(CalendarCommand::Connect)),
                         )
                         .text_size(px(crate::primitives::tokens::type_size::small()))
@@ -797,7 +797,7 @@ pub fn alert_right_clearance(layout: &ChromeLayout, on_right: bool) -> Option<f3
     if layout.sidebar.is_some() {
         return Some(layout.sidebar_width);
     }
-    layout.peek.map(|peek| layout.frame.peek.left + peek.w)
+    layout.peek.map(|peek| layout.frame.inset + peek.w)
 }
 
 pub fn tile_badge(c: &crate::window::chrome::Chrome, tab: &Tab) -> Option<AnyElement> {

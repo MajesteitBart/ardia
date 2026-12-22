@@ -7,9 +7,12 @@ use crate::sidebar::header::{
     DOWNLOADS_GAP, DOWNLOADS_SIZE, HEADER_RIGHT, INDICATOR_ICON_WIDTH, INDICATOR_X,
     indicator_wanted,
 };
-use crate::window::caption_buttons::{CORNER_INSET, Spot, corner_room, placement, platform};
+use crate::window::caption_buttons::{
+    CORNER_INSET, MOST_CONTROLS, Spot, corner_room, placement, platform, trailing_corner,
+};
 use crate::window::chrome::Chrome;
 use crate::window::layout::ChromeLayout;
+use ardia_theme::layout::{lights::CENTER, sidebar::HEADER};
 
 fn downloads_room(downloads_in_header: bool) -> f32 {
     if downloads_in_header {
@@ -41,6 +44,12 @@ pub fn centred_leading(update_width: f32, downloads_in_header: bool) -> f32 {
 }
 
 pub fn corner_over_peek(layout: &ChromeLayout) -> Option<[f32; 2]> {
+    if trailing_corner::drawn() {
+        let (_, button) = crate::sidebar::header::caption_share(layout)
+            .filter(|_| !layout.sidebar_shows_address())?;
+        let row = layout.header - (HEADER - CENTER[1]);
+        return Some([MOST_CONTROLS as f32 * button, row]);
+    }
     if !layout.trailing || layout.sidebar.is_some() || layout.peek.is_none() {
         return None;
     }

@@ -19,7 +19,7 @@ use crate::msg::{MenuTarget, Msg};
 use crate::primitives::a11y::Accessible;
 use crate::primitives::controls::{IconButton, tooltip};
 use crate::primitives::icons::{Icon, icon};
-use crate::window::caption_buttons::strip_slot_empty;
+use crate::window::caption_buttons::{MOST_CONTROLS, strip_slot_empty, trailing_corner};
 use crate::window::chrome::Chrome;
 use crate::window::page_overlays::HistoryDirection;
 
@@ -158,6 +158,13 @@ fn caption_row(c: &Chrome) -> f32 {
 }
 
 fn arc_row_y(c: &Chrome) -> f32 {
+    if trailing_corner::drawn() && !c.layout.window_frame.full_screen {
+        return if c.layout.trailing {
+            sidebar::HEADER / 2.0
+        } else {
+            ardia_theme::dusk::TITLE_BAND / 2.0
+        };
+    }
     lights::ARC_CENTER[1] + caption_row(c)
 }
 
@@ -189,6 +196,9 @@ fn dia_leading_overhang(c: &Chrome) -> f32 {
         }
         return mac_indicator_overhang();
     }
+    if trailing_corner::drawn() {
+        return sidebar::INSET - INDICATOR_X;
+    }
     if corner_over_peek(c.layout).is_some()
         && strip_slot_empty(Platform::Linux, c.layout.window_frame)
     {
@@ -205,7 +215,30 @@ fn menu_in_caption_row(c: &Chrome) -> bool {
     caption_row(c) > 0.0
 }
 
+pub(crate) fn caption_share(layout: &crate::window::layout::ChromeLayout) -> Option<(f32, f32)> {
+    if !trailing_corner::drawn()
+        || !layout.trailing
+        || layout.sidebar_width < ardia_theme::layout::SIDEBAR_MIN_WIDTH
+        || layout.window_frame.full_screen
+        || layout.controls.is_none()
+    {
+        return None;
+    }
+    let width = layout.sidebar_width;
+    let edges = FULL_SCREEN_TOGGLE_X + TOOLS_EDGE + TOOLS_BUTTON / 2.0;
+    let nav = (width / 2.0)
+        .clamp(edges + TOOLS_BUTTON, edges + 3.0 * TOOLS_PITCH)
+        .min(width - 24.0 * MOST_CONTROLS as f32 + TOOLS_EDGE);
+    let button = ((width - nav) / MOST_CONTROLS as f32)
+        .floor()
+        .clamp(24.0, sidebar::HEADER);
+    Some((nav, button))
+}
+
 fn nav_width(c: &Chrome) -> f32 {
+    if let Some((nav, _)) = caption_share(c.layout) {
+        return nav;
+    }
     let menu_in_nav = header_menu(c) && !menu_in_caption_row(c);
     c.layout.sidebar_width - if menu_in_nav { TOOLS_PITCH } else { 0.0 }
 }
@@ -222,6 +255,7 @@ fn header_menu_button(c: &Chrome, center: [f32; 2]) -> Option<AnyElement> {
                 height: TOOLS_PLATE,
                 radius: ardia_theme::tokens::radius::toolbar(),
                 glyph: TOOLS_GLYPH,
+                drop: 0.0,
             },
             center,
             origin: [c.layout.sidebar.map_or(0.0, |rect| rect.x), 0.0],
@@ -606,6 +640,9 @@ fn arc_lights_hidden(c: &Chrome) -> bool {
     if platform == Platform::Mac {
         return c.layout.window_frame.full_screen;
     }
+    if trailing_corner::applies(platform) {
+        return true;
+    }
     if platform == Platform::Linux {
         let placed = placement(platform, Spot::of(c.layout), false, c.layout.window_frame);
         return placed.caption_row || placed.spot.is_empty();
@@ -669,17 +706,24 @@ fn nav_buttons_fitting_from(width: f32, left_bound: f32) -> (Vec<HeaderButton>, 
 fn arc_nav_layout(c: &Chrome, show_incognito: bool) -> ArcNav {
     let width = nav_width(c);
     let toggle = shows_arc_toggle(c);
-    let clear = arc_lights_hidden(c);
+    let dusk = caption_share(c.layout).is_some();
+    let clear = dusk || arc_lights_hidden(c);
     let native = !clear && crate::window::caption_buttons::platform() == Platform::Mac;
-    let at = toggle_x(clear);
+    let at = if dusk {
+        FULL_SCREEN_TOGGLE_X.min(nav_last_center(width) - TOOLS_BUTTON)
+    } else {
+        toggle_x(clear)
+    };
     let indicator_left = arc_incognito_left(toggle, at, native);
     let (buttons, step, plate) = if show_incognito {
         nav_buttons_fitting_from(width, indicator_left + INDICATOR_ICON_WIDTH + 6.0)
-    } else if native {
+    } else if native || dusk {
         let left = if toggle {
             at + TOOLS_PLATE / 2.0 + TOOLS_TOGGLE_GAP
-        } else {
+        } else if native {
             mac_lights_end()
+        } else {
+            TOOLS_EDGE
         };
         nav_buttons_fitting_from(width, left)
     } else {
