@@ -6300,7 +6300,6 @@ impl BrowserWindowView {
                 control_platform,
                 maximized,
                 frame,
-                [0.0, 0.0],
                 window,
                 cx,
             )
