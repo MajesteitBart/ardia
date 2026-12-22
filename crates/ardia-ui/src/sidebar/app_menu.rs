@@ -17,16 +17,18 @@ pub fn shown_on(platform: Platform) -> bool {
 pub fn button(
     emit: &crate::msg::Emit,
     p: &crate::look::Palette,
-    glyph_icon: Icon,
-    size: f32,
-    radius: f32,
-    glyph: f32,
+    look: crate::window::caption_buttons::MenuLook,
     keyboard_anchor: impl Fn() -> gpui::Point<gpui::Pixels> + 'static,
 ) -> IconButton {
     let emit = emit.clone();
-    IconButton::new("app-menu-button", glyph_icon, p)
-        .square(size, radius)
-        .glyph(glyph)
+    let button = IconButton::new("app-menu-button", look.icon, p);
+    let button = if crate::window::caption_buttons::trailing_corner::drawn() {
+        button.titlebar_cell(look.size, look.height, look.radius, look.drop)
+    } else {
+        button.square(look.size.min(look.height), look.radius)
+    };
+    button
+        .glyph(look.glyph)
         .tooltip("Menu", p)
         .on_click(move |event, window, cx| {
             let at =

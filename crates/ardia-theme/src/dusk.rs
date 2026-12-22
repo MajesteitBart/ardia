@@ -7,6 +7,36 @@ pub const SIDEBAR_WIDTH: f32 = 356.0;
 
 pub const PINNED_ICON: f32 = 20.0;
 
+pub const CAPTION_BUTTON: f32 = 46.0;
+
+pub const FLOATING_CAPTION_BUTTON: f32 = 40.0;
+
+pub const TITLE_BAND: f32 = 40.0;
+
+pub const SETTINGS_SYMBOL: f32 = 15.0;
+
+pub const GROUND: [RgbaColor; 2] = [RgbaColor::hex(0x101013), RgbaColor::hex(0x1f1b2f)];
+
+pub const CARET: RgbaColor = RgbaColor::hex(0xbbadff);
+
+const CANVAS_SHADE: RgbaColor = RgbaColor::black(0.3);
+
+pub fn canvas_shade() -> RgbaColor {
+    if enabled() {
+        CANVAS_SHADE
+    } else {
+        crate::tokens::DESIGN_CANVAS_SHADE
+    }
+}
+
+pub fn surface_roles(dark: bool) -> crate::tokens::ColorRoles {
+    if enabled() {
+        crate::theme_file::base_roles(dark)
+    } else {
+        *crate::tokens::roles(dark)
+    }
+}
+
 pub fn activate() {
     ACTIVE.store(true, Ordering::Relaxed);
 }

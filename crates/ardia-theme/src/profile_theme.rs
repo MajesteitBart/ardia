@@ -1543,7 +1543,9 @@ impl Theme {
     }
 
     pub fn caret_color(&self, surface: FieldSurface) -> RgbaColor {
-        let preferred = if self.roles.dark {
+        let preferred = if self.roles.dark && crate::dusk::enabled() {
+            crate::dusk::CARET
+        } else if self.roles.dark {
             tokens::CARET_DARK
         } else {
             tokens::CARET_LIGHT
