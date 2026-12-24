@@ -25,6 +25,7 @@ const BAR_TOP: f32 = space::L;
 const BAR_GAP: f32 = space::M;
 const BAR_ROOM: f32 = 340.0;
 const HINT_ROOM: f32 = 460.0;
+const COMPACT_BAR_ROOM: f32 = 200.0;
 const HANDLE: f32 = 12.0;
 const HANDLE_RIM: f32 = 2.0;
 const PREVIEW_MARGIN: f32 = space::XXXL;
@@ -210,9 +211,11 @@ impl BrowserWindowView {
         &self,
         id: &'static str,
         c: &Chrome,
+        across: f32,
         controls: Vec<AnyElement>,
         cx: &Context<Self>,
     ) -> AnyElement {
+        let edges = 2.0 * BAR_GAP * crate::scale::current();
         div()
             .id(id)
             .debug_selector(move || id.into())
@@ -226,17 +229,44 @@ impl BrowserWindowView {
             }))
             .child(
                 panel_surface(c.p, radius::card(), shadow::POPOVER)
-                    .h(px(BAR_HEIGHT))
+                    .min_h(px(BAR_HEIGHT))
+                    .max_w(page_px(across - edges))
                     .px(px(space::S))
+                    .py(px(space::XS))
                     .flex()
+                    .flex_wrap()
                     .items_center()
+                    .justify_center()
                     .gap(px(space::S))
                     .children(controls),
             )
             .into_any_element()
     }
 
-    fn deliver_buttons(&self, c: &Chrome, cx: &Context<Self>) -> [AnyElement; 2] {
+    fn icon_action(
+        id: &'static str,
+        icon: Icon,
+        label: &'static str,
+        msg: CaptureMsg,
+        c: &Chrome,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        IconButton::new(id, icon, c.p)
+            .selector(id)
+            .tooltip(label, c.p)
+            .on_click(Self::sends_capture(msg, cx))
+            .into_any_element()
+    }
+
+    fn deliver_buttons(&self, c: &Chrome, compact: bool, cx: &Context<Self>) -> [AnyElement; 2] {
+        if compact {
+            let copy = CaptureMsg::Deliver(CaptureTo::Clipboard);
+            let save = CaptureMsg::Deliver(CaptureTo::File);
+            return [
+                Self::icon_action("capture-copy", Icon::Copy, "Copy", copy, c, cx),
+                Self::icon_action("capture-download", Icon::Download, "Download", save, c, cx),
+            ];
+        }
         [
             PushButton::new("capture-copy", "Copy", c.p)
                 .selector("capture-copy")
@@ -290,7 +320,7 @@ impl BrowserWindowView {
             .right_0()
             .flex()
             .justify_center()
-            .child(self.capture_controls("capture-start-bar", c, controls, cx))
+            .child(self.capture_controls("capture-start-bar", c, pane_points(pane).0, controls, cx))
             .into_any_element()
     }
 
@@ -302,20 +332,22 @@ impl BrowserWindowView {
         pane: (f32, f32),
         cx: &Context<Self>,
     ) -> AnyElement {
-        let mut controls = vec![note(c, label.into()), self.cancel_button(c, cx)];
-        controls.extend(self.deliver_buttons(c, cx));
         let scale = crate::scale::current();
+        let compact = pane.0 < BAR_ROOM * scale;
+        let room = if compact { COMPACT_BAR_ROOM } else { BAR_ROOM };
+        let mut controls = vec![note(c, label.into()), self.cancel_button(c, cx)];
+        controls.extend(self.deliver_buttons(c, compact, cx));
         let right = selection.x + selection.w;
         let bar = div()
             .absolute()
             .top(page_px(bar_top(selection, pane.1, scale)))
             .flex();
-        let bar = if right >= BAR_ROOM * scale {
+        let bar = if right >= room * scale {
             bar.right(page_px(pane.0 - right))
         } else {
             bar.left(page_px(selection.x.min(BAR_GAP * scale)))
         };
-        bar.child(self.capture_controls("capture-selection-bar", c, controls, cx))
+        bar.child(self.capture_controls("capture-selection-bar", c, pane.0, controls, cx))
             .into_any_element()
     }
 
@@ -331,13 +363,16 @@ impl BrowserWindowView {
         let margin = PREVIEW_MARGIN * scale;
         let width = (size.0 - 2.0 * margin).min(PREVIEW_WIDEST * scale).max(0.0);
         let tallest = (size.1 - 2.0 * margin).max(0.0);
+        let compact = size.0 < BAR_ROOM * scale;
         let mut header = Vec::new();
         let body = match preview {
             CapturePreview::Taking => {
-                header.push(note(
-                    c,
-                    crate::i18n::shared("Capturing the full page…".into()),
-                ));
+                if !compact {
+                    header.push(note(
+                        c,
+                        crate::i18n::shared("Capturing the full page…".into()),
+                    ));
+                }
                 header.push(div().flex_1().into_any_element());
                 header.push(self.cancel_button(c, cx));
                 div()
@@ -353,17 +388,20 @@ impl BrowserWindowView {
                 picture,
                 size: (across, down),
             } => {
-                header.push(note(c, format!("{across} \u{d7} {down}").into()));
+                if !compact {
+                    header.push(note(c, format!("{across} \u{d7} {down}").into()));
+                }
                 header.push(div().flex_1().into_any_element());
-                header.push(
-                    IconButton::new("capture-retake", Icon::Reload, c.p)
-                        .selector("capture-retake")
-                        .tooltip("Retake", c.p)
-                        .on_click(Self::sends_capture(CaptureMsg::Retake, cx))
-                        .into_any_element(),
-                );
+                header.push(Self::icon_action(
+                    "capture-retake",
+                    Icon::Reload,
+                    "Retake",
+                    CaptureMsg::Retake,
+                    c,
+                    cx,
+                ));
                 header.push(self.cancel_button(c, cx));
-                header.extend(self.deliver_buttons(c, cx));
+                header.extend(self.deliver_buttons(c, compact, cx));
                 let shown = width - 2.0 * space::M * scale;
                 pictured(picture, shown, shown * down as f32 / across.max(1) as f32)
             }

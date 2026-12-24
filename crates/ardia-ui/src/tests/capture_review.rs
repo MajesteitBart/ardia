@@ -379,6 +379,49 @@ fn a_tall_preview_scrolls_inside_the_page(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn every_control_fits_the_narrowest_split_pane(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let narrowest = px(crate::content::split_view::MIN_PANE_POINTS);
+    let mut pane = review_up(&browser, cx);
+    for _ in 0..3 {
+        let window = browser.update(cx, |_, window, _| window.viewport_size());
+        visual(&browser, cx).simulate_resize(gpui::size(
+            window.width - pane.size.width + narrowest,
+            window.height,
+        ));
+        pane = review_up(&browser, cx);
+    }
+    assert!(
+        (pane.size.width - narrowest).abs() <= px(2.0),
+        "{pane:?} is as narrow as a split pane gets"
+    );
+    let fits = |cx: &mut TestAppContext, control: &'static str| {
+        let drawn = browser.drawn(cx, control);
+        assert!(
+            drawn.left() >= pane.left() && drawn.right() <= pane.right(),
+            "{control} at {drawn:?} is cut off by {pane:?}"
+        );
+    };
+    for control in ["capture-start-bar", "capture-whole", "capture-visible"] {
+        fits(cx, control);
+    }
+    drag(
+        &browser,
+        cx,
+        at(pane, (20.0, 120.0)),
+        at(pane, (200.0, 260.0)),
+    );
+    browser.redraw(cx);
+    for control in ["capture-selection-bar", "capture-copy", "capture-download"] {
+        fits(cx, control);
+    }
+    show_preview(&browser, cx, Some(ready()));
+    for control in ["capture-retake", "capture-copy", "capture-download"] {
+        fits(cx, control);
+    }
+}
+
+#[gpui::test]
 fn the_overlay_cuts_the_page_out_from_under_it(cx: &mut TestAppContext) {
     let browser = Browser::open_with(cx, |host| host.enable_page_slots());
     assert!(browser.host.measured_page_holes().is_empty());
